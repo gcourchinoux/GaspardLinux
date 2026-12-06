@@ -1,0 +1,19 @@
+#!/bin/sh
+
+cat <<'HELP'
+GaspardOS utilities
+
+  gaspardhelp          Show this list.
+  gaspard-battery.sh   Show battery levels and status.
+  gaspard-keyboard     Choose and save a keyboard layout by region (root).
+  guistart             Start the MicroWindows desktop or Nano-X.
+  gaspard-desktop      Open the MicroWindows desktop with an interactive shell.
+  gaspard-dhcp.sh      Configure Ethernet or Wi-Fi and enable DHCP at boot (root).
+  gaspard-network.sh   Show, configure or disconnect network interfaces.
+  gaspard-trace.sh     Trace system calls or kernel functions by PID (root).
+  gaspard-useradd.sh   Create a user account (root).
+  gaspard-install.sh   Install GaspardOS on a GPT or MBR disk (root, from the ISO).
+
+The Start menu opens File Explorer, Text Editor and additional terminals.
+In File Explorer, select an executable and click Run to launch it in a terminal.
+HELP

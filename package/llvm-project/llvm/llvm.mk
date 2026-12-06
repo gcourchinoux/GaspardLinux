@@ -305,7 +305,7 @@ HOST_LLVM_POST_INSTALL_HOOKS = LLVM_COPY_LLVM_CONFIG_TO_STAGING_DIR
 # If we set -DLLVM_BUILD_TOOLS=ON this will also install the llvm-config
 # target binary to STAGING_DIR, which means we can no longer run it.
 # Therefore, overwrite it again with the host llvm-config.
-ifeq ($(BR2_PACKAGE_COMPILER_RT),y)
+ifneq ($(filter y,$(BR2_PACKAGE_COMPILER_RT) $(BR2_PACKAGE_LLVM_TARGET_DEV)),)
 LLVM_CONF_OPTS += \
 	-DLLVM_BUILD_TOOLS=ON
 LLVM_POST_INSTALL_STAGING_HOOKS = LLVM_COPY_LLVM_CONFIG_TO_STAGING_DIR

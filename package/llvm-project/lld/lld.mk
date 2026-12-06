@@ -12,6 +12,16 @@ LLD_LICENSE = Apache-2.0 with exceptions
 LLD_LICENSE_FILES = LICENSE.TXT
 LLD_SUBDIR = lld
 LLD_SUPPORTS_IN_SOURCE_BUILD = NO
+LLD_DEPENDENCIES = llvm host-llvm
+LLD_INSTALL_STAGING = YES
+LLD_CONF_OPTS = \
+	-DBUILD_SHARED_LIBS=OFF \
+	-DLLVM_LINK_LLVM_DYLIB=ON \
+	-DLLVM_INCLUDE_TESTS=OFF \
+	-DLLVM_TABLEGEN_EXE:FILEPATH=$(HOST_DIR)/bin/llvm-tblgen \
+	-DLLVM_DIR=$(STAGING_DIR)/usr/lib/cmake/llvm \
+	-DLLVM_COMMON_CMAKE_UTILS=$(HOST_DIR)/lib/cmake/llvm
+
 HOST_LLD_DEPENDENCIES = host-llvm host-llvm-libunwind
 
 # build as static libs as is done in llvm & clang
@@ -28,4 +38,5 @@ endef
 
 HOST_LLD_POST_INSTALL_HOOKS += HOST_LLD_CREATE_SYMLINKS
 
+$(eval $(cmake-package))
 $(eval $(host-cmake-package))

@@ -22,4 +22,10 @@ config BR2_PACKAGE_B43_FIRMWARE_KERNEL_BEFORE_3_2
 
 endchoice
 
+config BR2_PACKAGE_B43_FIRMWARE_LEGACY
+	bool "Install b43legacy firmware"
+	help
+	  Include firmware for early BCM4301 and BCM4306 devices
+	  supported by the b43legacy driver.
+
 endif

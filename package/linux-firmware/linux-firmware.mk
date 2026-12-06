@@ -135,6 +135,7 @@ LINUX_FIRMWARE_FILES += \
 	rtlwifi/rtl8192cfwU_B.bin \
 	rtlwifi/rtl8192cufw.bin \
 	rtlwifi/rtl8192defw.bin \
+	rtlwifi/rtl8192dufw.bin \
 	rtlwifi/rtl8192sefw.bin \
 	rtlwifi/rtl8188efw.bin \
 	rtlwifi/rtl8188eufw.bin \
@@ -169,6 +170,8 @@ endif
 # rtl88xx
 ifeq ($(BR2_PACKAGE_LINUX_FIRMWARE_RTL_88XX),y)
 LINUX_FIRMWARE_FILES += \
+	rtlwifi/rtl8812aefw.bin \
+	rtlwifi/rtl8812aefw_wowlan.bin \
 	rtlwifi/rtl8821aefw.bin \
 	rtlwifi/rtl8821aefw_wowlan.bin \
 	rtlwifi/rtl8821aefw_29.bin rtlwifi/rtl8822befw.bin

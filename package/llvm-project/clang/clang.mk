@@ -72,11 +72,7 @@ CLANG_CONF_OPTS += -DLLVM_COMMON_CMAKE_UTILS=$(HOST_DIR)/lib/cmake/llvm
 HOST_CLANG_CONF_OPTS += -DLLVM_MAIN_SRC_DIR=$(BUILD_DIR)/llvm-$(LLVM_PROJECT_VERSION)
 CLANG_CONF_OPTS += -DLLVM_MAIN_SRC_DIR=$(BUILD_DIR)/llvm-$(LLVM_PROJECT_VERSION)
 
-# Clang can't be used as compiler on the target since there are no
-# development files (headers) and other build tools. So remove clang
-# binaries and some other unnecessary files from target.
 CLANG_FILES_TO_REMOVE = \
-	/usr/bin/clang* \
 	/usr/bin/c-index-test \
 	/usr/bin/git-clang-format \
 	/usr/bin/scan-build \
@@ -86,8 +82,35 @@ CLANG_FILES_TO_REMOVE = \
 	/usr/share/clang \
 	/usr/share/scan-build \
 	/usr/share/scan-view \
-	/usr/share/man/man1/scan-build.1 \
-	/usr/lib/clang
+	/usr/share/man/man1/scan-build.1
+
+ifeq ($(BR2_PACKAGE_CLANG_NATIVE),y)
+CLANG_CONF_OPTS += -DCLANG_DEFAULT_LINKER=lld
+TARGET_FINALIZE_HOOKS += CLANG_INSTALL_NATIVE_DEVELOPMENT
+
+define CLANG_INSTALL_NATIVE_DEVELOPMENT
+	set -e; \
+	gcc_libdir=$$(dirname "$$($(TARGET_CC) -print-libgcc-file-name)"); \
+	gcc_version=$$(basename "$$gcc_libdir"); \
+	gcc_targetdir=$(TARGET_DIR)/usr/lib/gcc/$(GNU_TARGET_NAME)/$$gcc_version; \
+	mkdir -p "$$gcc_targetdir" $(TARGET_DIR)/usr/include/c++; \
+	cp -af $(STAGING_DIR)/usr/include/. $(TARGET_DIR)/usr/include/; \
+	cp -af $(HOST_DIR)/$(GNU_TARGET_NAME)/include/c++/. $(TARGET_DIR)/usr/include/c++/; \
+	cp -a "$$gcc_libdir"/crt*.o "$$gcc_libdir"/libgcc*.a "$$gcc_targetdir/"; \
+	cp -a $(STAGING_DIR)/usr/lib/*crt*.o \
+		$(STAGING_DIR)/usr/lib/libc.a $(STAGING_DIR)/usr/lib/libc_nonshared.a \
+		$(STAGING_DIR)/usr/lib/libc.so $(STAGING_DIR)/usr/lib/libm.so $(STAGING_DIR)/usr/lib/libm.a \
+		$(STAGING_DIR)/usr/lib/libpthread.a $(STAGING_DIR)/usr/lib/libdl.a \
+		$(STAGING_DIR)/usr/lib/librt.a $(STAGING_DIR)/usr/lib/libstdc++.so \
+		$(STAGING_DIR)/usr/lib/libstdc++.a $(TARGET_DIR)/usr/lib/; \
+	cp -a $(STAGING_DIR)/lib/libgcc_s.so $(TARGET_DIR)/lib/; \
+	printf '%s\n' "--gcc-install-dir=/usr/lib/gcc/$(GNU_TARGET_NAME)/$$gcc_version" \
+		> $(TARGET_DIR)/usr/bin/clang.cfg; \
+	ln -sf clang.cfg $(TARGET_DIR)/usr/bin/clang++.cfg
+endef
+else
+CLANG_FILES_TO_REMOVE += /usr/bin/clang* /usr/lib/clang
+endif
 
 define CLANG_CLEANUP_TARGET
 	rm -rf $(addprefix $(TARGET_DIR),$(CLANG_FILES_TO_REMOVE))

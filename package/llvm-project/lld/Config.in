@@ -1,0 +1,7 @@
+config BR2_PACKAGE_LLD
+	bool "lld"
+	depends on BR2_PACKAGE_LLVM
+	help
+	  Install LLD, the LLVM linker, on the target.
+
+	  https://lld.llvm.org/

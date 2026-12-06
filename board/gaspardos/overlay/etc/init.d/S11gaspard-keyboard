@@ -1,0 +1,14 @@
+#!/bin/sh
+
+config=/etc/gaspard-keyboard.conf
+
+case "${1:-}" in
+	start|restart|reload)
+		[ -s "$config" ] || exit 0
+		IFS= read -r layout < "$config" || exit 1
+		case "$layout" in ''|[-.]*|*[!a-zA-Z0-9_.-]*) exit 1 ;; esac
+		exec loadkeys -q -C /dev/tty0 "$layout"
+		;;
+	stop) exit 0 ;;
+	*) printf 'Usage: %s {start|stop|restart|reload}\n' "$0" >&2; exit 1 ;;
+esac

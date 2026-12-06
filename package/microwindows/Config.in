@@ -1,0 +1,9 @@
+config BR2_PACKAGE_MICROWINDOWS
+	bool "microwindows / Nano-X"
+	depends on BR2_USE_MMU
+	select BR2_PACKAGE_ZLIB
+	help
+	  Lightweight graphical windowing system for the Linux
+	  framebuffer, including the GaspardOS desktop.
+
+	  https://github.com/ghaerr/microwindows

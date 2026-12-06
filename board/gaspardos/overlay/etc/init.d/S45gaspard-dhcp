@@ -1,0 +1,120 @@
+#!/bin/sh
+
+umask 022
+
+config=/etc/gaspard-dhcp.interface
+pidfile=/run/gaspard-dhcp.pid
+wpa_pidfile=/run/gaspard-wifi.pid
+client=/sbin/udhcpc
+resolv_conf=/etc/resolv.conf
+ctrl_dir=/run/gaspard-wpa
+
+read_profile() {
+	[ -s "$config" ] || return 1
+	{
+		IFS= read -r entry || return 1
+		read -r marker method address gateway dns || :
+	} < "$config"
+	wifi=no
+	case "$entry" in
+		'# wifi '*) wifi=yes; interface=${entry#'# wifi '} ;;
+		*) interface=$entry ;;
+	esac
+	case "$interface" in
+		''|lo|*[!a-zA-Z0-9_.-]*|[-.]*) return 1 ;;
+	esac
+}
+
+clear_dns() {
+	[ -e "$resolv_conf" ] || return 0
+	dns_tmp=$(mktemp /run/gaspard-dns.XXXXXX) || return 1
+	awk -v dev="$interface" 'NF < 2 || $(NF-1) != "#" || $NF != dev' \
+		"$resolv_conf" > "$dns_tmp" && cat "$dns_tmp" > "$resolv_conf"
+	dns_result=$?
+	rm -f "$dns_tmp"
+	return "$dns_result"
+}
+
+start_static() {
+	ip -4 addr add "$address" dev "$interface" || return 1
+	if [ -n "$gateway" ] && [ "$gateway" != - ]; then
+		ip -4 route add default via "$gateway" dev "$interface" || return 1
+	fi
+	clear_dns || return 1
+	if [ -n "$dns" ] && [ "$dns" != - ]; then
+		printf 'nameserver %s # %s\n' "$dns" "$interface" >> "$resolv_conf" || return 1
+	fi
+}
+
+start() {
+	[ -s "$config" ] || return 0
+	read_profile || return 1
+
+	for delay in 1 2 3 4 5; do
+		[ -d "/sys/class/net/$interface" ] && break
+		sleep 1
+	done
+	ip link set dev "$interface" up || return 1
+	mkdir -p /run || return 1
+
+	if [ "$wifi" = yes ] && ! running "$wpa_pidfile" wpa_supplicant; then
+		wpa_supplicant -B -P "$wpa_pidfile" -D nl80211,wext \
+			-i "$interface" -c "$config" -O "$ctrl_dir" ||
+			return 1
+	fi
+	if [ "$marker" = "#" ] && [ "$method" = static ]; then
+		start_static
+		return $?
+	fi
+	running "$pidfile" udhcpc && return 0
+	# udhcpc keeps retrying while the wireless interface associates.
+	start-stop-daemon -S -b -m -p "$pidfile" -n udhcpc -x "$client" -- \
+		-f -i "$interface" -s /usr/share/udhcpc/default.script
+}
+
+running() {
+	start-stop-daemon -K -t -p "$1" -n "$2" >/dev/null 2>&1
+}
+
+stop_daemon() {
+	[ -f "$1" ] || return 0
+	if running "$1" "$2"; then
+		start-stop-daemon -K -p "$1" -n "$2" || return 1
+		for delay in 1 2 3 4 5; do
+			running "$1" "$2" || break
+			sleep 1
+		done
+		running "$1" "$2" && return 1
+	fi
+	rm -f "$1"
+}
+
+stop() {
+	result=0
+	stop_daemon "$pidfile" udhcpc || result=1
+	stop_daemon "$wpa_pidfile" wpa_supplicant || result=1
+	[ "$result" -eq 0 ] || return "$result"
+	if read_profile; then
+		if [ -d "/sys/class/net/$interface" ]; then
+			ip -4 route flush dev "$interface" || result=1
+			ip -4 addr flush dev "$interface" || result=1
+			ip link set dev "$interface" down || result=1
+		fi
+		clear_dns || result=1
+	fi
+	return "$result"
+}
+
+case "${1:-}" in
+	start) start ;;
+	stop) stop ;;
+	restart) stop && start ;;
+	status)
+		if running "$pidfile" udhcpc; then
+			printf 'DHCP client is running.\n'
+		else
+			printf 'DHCP client is stopped.\n'
+			exit 3
+		fi ;;
+	*) printf 'Usage: %s {start|stop|restart|status}\n' "$0" >&2; exit 1 ;;
+esac

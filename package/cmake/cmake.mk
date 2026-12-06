@@ -73,9 +73,10 @@ define HOST_CMAKE_INSTALL_CMDS
 endef
 
 define CMAKE_REMOVE_EXTRA_DATA
-	rm $(TARGET_DIR)/usr/bin/{cmake,cpack}
+	$(if $(BR2_PACKAGE_CMAKE_EXECUTABLE),,rm -f $(TARGET_DIR)/usr/bin/{cmake,cpack})
+	$(if $(BR2_PACKAGE_CMAKE_CTEST),,rm -f $(TARGET_DIR)/usr/bin/ctest)
 	rm -fr $(TARGET_DIR)/usr/share/cmake-$(CMAKE_VERSION_MAJOR)/{completions,editors}
-	rm -fr $(TARGET_DIR)/usr/share/cmake-$(CMAKE_VERSION_MAJOR)/{Help,include}
+	rm -fr $(TARGET_DIR)/usr/share/cmake-$(CMAKE_VERSION_MAJOR)/Help
 endef
 
 define CMAKE_INSTALL_CTEST_CFG_FILE
@@ -84,7 +85,9 @@ define CMAKE_INSTALL_CTEST_CFG_FILE
 endef
 
 CMAKE_POST_INSTALL_TARGET_HOOKS += CMAKE_REMOVE_EXTRA_DATA
+ifeq ($(BR2_PACKAGE_CMAKE_CTEST),y)
 CMAKE_POST_INSTALL_TARGET_HOOKS += CMAKE_INSTALL_CTEST_CFG_FILE
+endif
 
 define CMAKE_INSTALL_TARGET_CMDS
 	(cd $(@D); \

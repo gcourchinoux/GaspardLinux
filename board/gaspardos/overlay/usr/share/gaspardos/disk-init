@@ -1,0 +1,32 @@
+#!/bin/sh
+export PATH=/bin
+
+failure() {
+	printf 'GaspardOS: %s\n' "$*" >&2
+	exec sh
+}
+
+mount -t proc proc /proc || failure 'could not mount /proc'
+mount -t sysfs sysfs /sys || failure 'could not mount /sys'
+mount -t devtmpfs devtmpfs /dev || failure 'could not mount /dev'
+
+read -r cmdline < /proc/cmdline
+set -f
+for option in $cmdline; do
+	case "$option" in root=PARTUUID=*) uuid=${option#root=PARTUUID=} ;; esac
+done
+[ -n "${uuid:-}" ] || failure 'missing root=PARTUUID'
+
+attempt=0
+while [ "$attempt" -lt 30 ]; do
+	device=$(blkid -c /dev/null -t "PARTUUID=$uuid" -o device 2>/dev/null) && break
+	attempt=$((attempt + 1))
+	sleep 1
+done
+[ -b "${device:-}" ] || failure "partition $uuid not found"
+mount -t ext4 -o rw "$device" /newroot || failure "could not mount $device"
+[ -x /newroot/sbin/init ] || failure '/sbin/init is missing from the installed system'
+umount /proc
+umount /sys
+mount -o move /dev /newroot/dev || failure 'could not move the /dev mount'
+exec switch_root /newroot /sbin/init

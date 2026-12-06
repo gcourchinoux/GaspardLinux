@@ -1,0 +1,7 @@
+config BR2_PACKAGE_IPW2X00_FIRMWARE
+	bool "ipw2x00-firmware"
+	help
+	  Firmware for Intel PRO/Wireless 2100, 2200 and 2915
+	  adapters, as packaged by Debian.
+
+	  https://packages.debian.org/firmware-ipw2x00

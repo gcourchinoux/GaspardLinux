@@ -16,6 +16,16 @@ config BR2_PACKAGE_CLANG
 
 	  http://clang.llvm.org
 
+config BR2_PACKAGE_CLANG_NATIVE
+	bool "install the Clang compiler"
+	depends on BR2_PACKAGE_CLANG
+	depends on BR2_TOOLCHAIN_BUILDROOT_GLIBC
+	select BR2_PACKAGE_LLVM_TARGET_DEV
+	select BR2_PACKAGE_LLD
+	help
+	  Install clang and clang++ on the target with the GNU C/C++
+	  runtime development files and LLD as the default linker.
+
 comment "clang needs a toolchain w/ wchar, threads, C++, gcc >= 7, dynamic library, host gcc >= 7"
 	depends on BR2_PACKAGE_LLVM_ARCH_SUPPORTS
 	depends on !BR2_TOOLCHAIN_HAS_THREADS || !BR2_INSTALL_LIBSTDCPP || \

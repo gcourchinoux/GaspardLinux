@@ -1,0 +1,40 @@
+#!/bin/sh
+set -eu
+
+printf '%s\n' '1. MicroWindows desktop (files, editor and battery)' \
+	'2. Nano-X with a demo application' '0. Quit'
+printf 'Choice: '
+IFS= read -r choice || exit 1
+case "$choice" in
+	0|'') exit 0 ;;
+	1|2) ;;
+	*) printf 'Invalid choice.\n' >&2; exit 1 ;;
+esac
+[ -c /dev/fb0 ] && [ -w /dev/fb0 ] || {
+	printf 'The /dev/fb0 framebuffer must be writable.\n' >&2
+	exit 1
+}
+
+if [ "$choice" = 1 ]; then
+	exec gaspard-desktop
+fi
+
+if [ -S /tmp/.nano-X ]; then
+	exec demo-nuklear-overview
+fi
+
+nano-X -p &
+server=$!
+cleanup() {
+	kill "$server" 2>/dev/null || :
+	wait "$server" 2>/dev/null || :
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+for delay in 1 2 3 4 5; do
+	[ -S /tmp/.nano-X ] && break
+	kill -0 "$server" 2>/dev/null || exit 1
+	sleep 1
+done
+[ -S /tmp/.nano-X ] || { printf 'Nano-X is not responding.\n' >&2; exit 1; }
+demo-nuklear-overview

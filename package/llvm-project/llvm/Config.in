@@ -33,6 +33,12 @@ config BR2_PACKAGE_LLVM
 
 if BR2_PACKAGE_LLVM
 
+config BR2_PACKAGE_LLVM_TARGET_DEV
+	bool "install LLVM development files on the target"
+	help
+	  Keep LLVM headers, CMake files, archives and llvm-config
+	  on the target so it can build programs using LLVM.
+
 config BR2_PACKAGE_LLVM_AMDGPU
 	bool "AMDGPU backend"
 	help

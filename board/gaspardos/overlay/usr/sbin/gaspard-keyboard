@@ -1,0 +1,53 @@
+#!/bin/sh
+set -eu
+
+catalog=/usr/share/gaspardos/keyboards
+config=/etc/gaspard-keyboard.conf
+
+die() { printf '%s\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || die 'Run gaspard-keyboard as root.'
+[ -r "$catalog" ] || die 'Keyboard layout catalog not found.'
+command -v loadkeys >/dev/null || die 'The loadkeys command from the kbd package is required.'
+
+if [ -s "$config" ] && IFS= read -r current < "$config"; then
+	printf 'Saved keyboard layout: %s\n' "$current"
+fi
+
+while :; do
+	printf '\nGeographic regions\n'
+	awk -F '|' '!seen[$1]++ { printf "  %d. %s\n", ++n, $1 }' "$catalog"
+	printf '  0. Quit\nRegion: '
+	IFS= read -r choice || exit 1
+	case "$choice" in
+		0|'') exit 0 ;;
+		*[!0-9]*) printf 'Invalid choice.\n'; continue ;;
+	esac
+	zone=$(awk -F '|' -v choice="$choice" '!seen[$1]++ && ++n == choice { print $1; exit }' "$catalog")
+	if [ -z "$zone" ]; then
+		printf 'Unknown region.\n'
+		continue
+	fi
+
+	printf '\n%s\n' "$zone"
+	awk -F '|' -v zone="$zone" '$1 == zone { printf "  %d. %s\n", ++n, $2 }' "$catalog"
+	printf '  0. Back to regions\nLayout: '
+	IFS= read -r choice || exit 1
+	case "$choice" in
+		0|'') continue ;;
+		*[!0-9]*) printf 'Invalid choice.\n'; continue ;;
+	esac
+	layout=$(awk -F '|' -v zone="$zone" -v choice="$choice" '$1 == zone && ++n == choice { print $3; exit }' "$catalog")
+	[ -n "$layout" ] && break
+	printf 'Unknown keyboard layout.\n'
+done
+
+umask 022
+temporary=$(mktemp /etc/.gaspard-keyboard.XXXXXX)
+trap 'rm -f "$temporary"' EXIT
+trap 'exit 1' HUP INT TERM
+printf '%s\n' "$layout" > "$temporary"
+chmod 0644 "$temporary"
+loadkeys -q -C /dev/tty0 "$layout" || die 'Could not load the keyboard layout on the Linux console.'
+mv -f "$temporary" "$config"
+printf 'Keyboard layout %s applied and saved for the next boot.\n' "$layout"
